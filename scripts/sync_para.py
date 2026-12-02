@@ -1,13 +1,13 @@
 #!/usr/bin/env python
 """ParaTranz（项目 14448）↔ SRD 站 双向增量同步。
 
-判定依据是**基线**（`projects/SRD2/sync/baseline.json`），不是时间戳：
+判定依据是**基线**（`data/para-sync/baseline.json`），不是时间戳：
 ParaTranz 的 updatedAt 会被整包导入刷新，不能代表「谁改的」。
 
 对一句在两边都能匹配上、但文本不同的句子：
   - 只有站点那句与基线不同 → 站点改的 → 写回 ParaTranz
   - 只有 ParaTranz 那句与基线不同 → ParaTranz 改的 → 写回站点
-  - 两边都与基线不同 → 冲突，记 `sync/conflicts.jsonl` 交人工
+  - 两边都与基线不同 → 冲突，记 `data/para-sync/conflicts.md` 交人工
 
 只存在于一边的句子（站点表格化、站点补充条目、ParaTranz 独有的段落）
 **不自动写**，只计入报告，避免把表格拆成段落或把站点补充内容倒灌 ParaTranz。
@@ -19,7 +19,7 @@ ParaTranz 的 updatedAt 会被整包导入刷新，不能代表「谁改的」�
     python scripts/sync_para.py apply --to-site
     python scripts/sync_para.py apply --to-para
 
-状态与报告落在 data/para-sync/（baseline.json / conflicts.jsonl / latest.* / logs/）。
+状态与报告落在 data/para-sync/（baseline.json / conflicts.md / latest.* / logs/）。
 
 退出码：check/apply 为 0 表示干净，1 表示有冲突或待同步，2 表示执行失败。
 """
@@ -50,7 +50,7 @@ LATEST_MD = SYNC_DIR / "latest.md"
 LOG_DIR = SYNC_DIR / "logs"
 
 DEFAULT_SITE = REPO
-PARATRANZ_ENV_FALLBACK = Path(r"D:\Fish\TRPG\DaggerHeart_CN\.env")
+PARATRANZ_ENV_FALLBACK = REPO.parent / "DaggerHeart_CN" / ".env"
 API = "https://paratranz.cn/api/projects/14448"
 FILES = ("3347716", "3409913")
 
