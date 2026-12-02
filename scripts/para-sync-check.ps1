@@ -14,7 +14,18 @@ $stamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
 
 python scripts/sync_para.py check 2>&1 | Out-File -Append -Encoding utf8 $log
 $code = $LASTEXITCODE
+if ($code -eq 2) {
+    # 接口偶发 5xx：等一分钟重试一次，免得一次抖动白等一个周期
+    "$stamp 接口失败，60 秒后重试" | Out-File -Append -Encoding utf8 $log
+    Start-Sleep -Seconds 60
+    python scripts/sync_para.py check 2>&1 | Out-File -Append -Encoding utf8 $log
+    $code = $LASTEXITCODE
+}
 "$stamp 退出码 $code" | Out-File -Append -Encoding utf8 $log
+if ($code -eq 2) {
+    "$stamp 检查失败，跳过提交" | Out-File -Append -Encoding utf8 $log
+    exit 2
+}
 
 # 每次检查都会刷新时间戳；判断「有没有真变化」时把这些时间戳抹掉再比。
 function Get-Normalized([string]$text) {
