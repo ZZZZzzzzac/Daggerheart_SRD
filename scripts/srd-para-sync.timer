@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly DaggerHeart SRD ↔ ParaTranz consistency check
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=5m
+Unit=srd-para-sync.service
+
+[Install]
+WantedBy=timers.target
