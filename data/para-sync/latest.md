@@ -1,4 +1,4 @@
-# ParaTranz ↔ SRD 站 同步检查 2026-12-10T08:00:00.234Z
+# ParaTranz ↔ SRD 站 同步检查 2026-12-10T08:04:18.117Z
 
 - 待裁决冲突：0 条（明细见 conflicts.jsonl，解决后自动消失）
 
