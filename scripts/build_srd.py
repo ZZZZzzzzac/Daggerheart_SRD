@@ -705,6 +705,14 @@ def prepare_browser_modules(destination: Path) -> None:
             page.write_text(updated, encoding='utf-8')
 
 
+def normalize_permissions(root: Path) -> None:
+    """Hugo 原样复制 static/ 的权限。源文件如果被检出成 0600（git 不跟踪 mode 时会发生），
+    复制到 public/ 后 nginx 读不到，整个站点的样式会 403。构建产物统一成文件 644、目录 755。"""
+    for path in root.rglob("*"):
+        path.chmod(0o755 if path.is_dir() else 0o644)
+    root.chmod(0o755)
+
+
 def run_hugo(project_dir: Path, destination: Path) -> None:
     env = os.environ.copy()
     env["PATH"] = str(DEFAULT_PROJECT_DIR) + os.pathsep + env.get("PATH", "")
@@ -716,11 +724,11 @@ def run_hugo(project_dir: Path, destination: Path) -> None:
     if not (destination / "index.html").is_file():
         raise BuildError("Hugo 未生成首页")
     prepare_browser_modules(destination)
+    normalize_permissions(destination)
     try:
         validate_site(destination)
     except ValidationError as exc:
         raise BuildError(f"站点结构校验失败: {exc}") from exc
-
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser()
