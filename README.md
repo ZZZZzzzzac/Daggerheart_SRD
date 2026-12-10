@@ -109,6 +109,10 @@ Daggerheart-SRD-MD/
 
 导出包在构建时由 `scripts/build_srd.py` 写入 `static/generated/export/`（已 gitignore，随每次构建刷新），线上地址为 `/SRD/generated/export/daggerheart-srd-md.zip`，无需改动 nginx。内容取自 `src/pages/` 的源 Markdown：站点专用的锚点标记、术语链接和敌人数据注释会被移除，站内链接改写为线上地址，页面标题作为一级标题，章内小节保留源稿的从属关系并连续映射为二级及以下，表格与强调保持原样。相同内容重复构建得到字节一致的压缩包。
 
+## 中文 CHM 离线下载
+
+阅读页顶栏「下载 CHM」紧挨「导出 MD」，下载已经验收的中文离线快照。下载地址为 `/SRD/downloads/daggerheart-srd-zh-cn.chm`，Hugo 从 `static/downloads/` 发布文件，不需要修改 Nginx。在线校订会刷新 Markdown 压缩包，但不会重新编译 CHM；更新离线版时需另行检查 Windows 阅读器中的目录、版式和跳转，再通过代码发布替换该文件。
+
 ## 在线编辑器
 
 `/SRD/edit/` 提供在线编辑功能：
