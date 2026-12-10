@@ -35,19 +35,15 @@ fi
 normalize() {
     sed -E -e 's/("generatedAt": *")[^"]*"/\1"/' \
         -e 's/^# ParaTranz ↔ SRD 站 同步检查 .*$/# 同步检查/' \
-        -e 's/^最近一次检查：.*$/最近一次检查/' "$1"
+        -e 's/^最近一次检查：.*$/最近一次检查/'
 }
-
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
 
 changed=""
 for name in baseline.json conflicts.md latest.json latest.md; do
     path="data/para-sync/$name"
-    git show "HEAD:$path" > "$tmp/head" 2>/dev/null || : > "$tmp/head"
-    normalize "$tmp/head" > "$tmp/head.norm"
-    normalize "$path" > "$tmp/work.norm"
-    if ! cmp -s "$tmp/head.norm" "$tmp/work.norm"; then
+    head_sum=$(git show "HEAD:$path" 2>/dev/null | normalize | sha256sum)
+    work_sum=$(normalize < "$path" | sha256sum)
+    if [ "$head_sum" != "$work_sum" ]; then
         changed="$changed $name"
     fi
 done

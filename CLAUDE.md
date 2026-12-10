@@ -154,6 +154,7 @@ GitHub 是唯一事实源，服务器和本机都应能双向同步：服务器�
 - 两边都偏离基线 → 冲突，写进 `data/para-sync/conflicts.md`。这份文件是**当前未解决冲突的快照**，
   裁决完下次 `check` 会自动把它去掉，所以「文件非空」就等于「还有待裁决的冲突」
 - 只存在于一边的句子（本站表格化内容、「站点补充：非SRD2.0条目」的敌人、ParaTranz 独有段落）只计数不写
+- Markdown 表格行也参与配对（`|---|` 分隔行除外），表格里的漏字能被 `check` 报出
 
 ```bash
 python scripts/sync_para.py check              # 只读；0=干净，1=有冲突或待同步
@@ -166,11 +167,14 @@ python scripts/sync_para.py snapshot           # 人工裁决后重建基线
 安全阀：相似度 ≥ 0.90、骰子与数值必须完全一致、最优与次优匹配差距 ≥ 0.03（否则视为歧义不配对）、
 单句自动替换 ≤ 24 字符。写回后回读校验归一化文本必须一致。
 
-定时巡查分两处：
+定时巡查在服务器上，每小时一次：
 
-- **有 token 的机器**（本地）定时跑 `check`，把 `data/para-sync/` 一起提交推送。
-- **服务器上的巡查只读文件**：`data/para-sync/conflicts.md` 里「未解决冲突」不为 0 即有未裁决项，
-  `data/para-sync/latest.json` 的 `generatedAt` 用来判断这份检查有多旧。不需要 token，不需要联网。
+- `srd-para-sync.timer` 拉起 `srd-para-sync.service`，执行 `scripts/para-sync-check.sh`：跑 `check`，
+  内容真有变化才 commit + push `data/para-sync/`，只有时间戳变化则把文件退回。日志在 `var/para-sync.log`。
+- 服务器需要两样不随代码部署的东西：`/srv/srd-production/.env`（`PARATRANZ_TOKEN`，600 权限）和
+  `var/para-sync-venv`（`requests` + `python-dotenv`，系统 venv 没有这两个包）。
+- 巡查只报告不写正文：冲突人工裁决，写回仍要人跑 `apply`。
+- 本地机器也可以手动跑 `check`，结论与服务器一致；`data/para-sync/` 也仍可人工提交。
 
 `check` 幂等。token 依次取环境变量 `PARATRANZ_TOKEN`、本仓库 `.env`、同级 `DaggerHeart_CN/.env`。
 
