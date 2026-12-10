@@ -5,6 +5,13 @@ const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<'
 const plain = value => value.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 export const normalizeEquipment = value => String(value).toLowerCase().replace(/\s+/g, '').trim();
 
+// In the catalog the type is already a dedicated cell. Remove only trailing
+// type tokens from the damage cell; leave source Markdown and static weapon
+// tables without a type column untouched.
+function damageExpression(cell) {
+  return cell.replace(/\s+(?:物理|魔法|phy|mag)(?:\s*(?:[/／]|或|or)\s*(?:物理|魔法|phy|mag))?\s*$/iu, '').trim();
+}
+
 export function compareEquipment(left, right, key, language = 'zh') {
   const nums = value => (String(value).match(/\d+/g) || []).map(Number);
   if (['tier', 'armor', 'thresholds', 'damage', 'roll'].includes(key)) {
@@ -79,7 +86,7 @@ export function renderEquipmentPair(html, kind) {
         const table = parsed[lang].tables[tableIndex], cells = table.rows[rowIndex];
         values[lang] = kind === 'armor'
           ? {name:cells[0],tier:table.tier,thresholds:cells[1],armor:cells[2],feature:cells[3]}
-          : {name:cells[0],tier:table.tier,type:types.map(type=>lang==='zh' ? (type==='phy'?'物理':'魔法') : (type==='phy'?'Physical':'Magic')).join(' / '),trait:cells[1],range:cells[2],damage:cells[3].replace(/\b(?:phy|mag)(?:\s+or\s+(?:phy|mag))?\b/gi,'').trim(),burden:cells[4],feature:cells[5]};
+          : {name:cells[0],tier:table.tier,type:types.map(type=>lang==='zh' ? (type==='phy'?'物理':'魔法') : (type==='phy'?'Physical':'Magic')).join(' / '),trait:cells[1],range:cells[2],damage:damageExpression(cells[3]),burden:cells[4],feature:cells[5]};
       }
       for (const lang of ['zh','en']) {
         const anchors = rowIndex === 0 ? parsed[lang].tables[tableIndex].anchors : [];

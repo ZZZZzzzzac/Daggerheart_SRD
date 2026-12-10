@@ -346,9 +346,13 @@ dialog::backdrop { background: rgba(20, 18, 15, .56); backdrop-filter: blur(3px)
 
 @media (max-width: 560px) {
   :root { --header-height: 3.65rem; }
-  .wordmark-mark { width: 1.75rem; }
-  .wordmark-text b { font-size: .9rem; }
-  .compact-button { min-width: 2.6rem; padding: 0 .4rem; font-size: .75rem; }
+  .site-header { grid-template-columns: auto minmax(0, 1fr) auto; padding-inline: .45rem; }
+  .header-actions { gap: .3rem; }
+  .wordmark { min-width: 0; padding-inline: .4rem; gap: .35rem; }
+  .wordmark-mark { width: 1.75rem; flex: none; }
+  .wordmark-text { min-width: 0; }
+  .wordmark-text b { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .compact-button { min-width: 2.45rem; padding: 0 .36rem; font-size: .75rem; }
   .article-header { margin-bottom: 2.2rem; }
   .article-header h1 { font-size: 2.65rem; }
   .article-body { font-size: 1rem; line-height: 1.82; }

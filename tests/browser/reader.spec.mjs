@@ -119,21 +119,37 @@ test("markdown export button downloads the whole-site archive", async ({ page })
 });
 
 
-test("markdown export button keeps the mobile header on one row", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("Chinese CHM downloads from the button beside Markdown", async ({ page }) => {
+  await page.goto("/SRD/introduction/");
+  const link = page.locator("#markdown-export + #chm-download");
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("download", "daggerheart-srd-zh-cn.chm");
+  const response = await page.request.get(await link.getAttribute("href"));
+  expect(response.status()).toBe(200);
+  const body = await response.body();
+  expect(body.subarray(0, 4).toString()).toBe("ITSF");
+  expect(body.length).toBeGreaterThan(100_000);
+});
+
+test("download buttons keep the mobile header on one row", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/SRD/introduction/");
 
   await expect(page.locator("#markdown-export")).toBeVisible();
+  await expect(page.locator("#chm-download .export-short")).toBeVisible();
+  await expect(page.locator("#chm-download .export-full")).toBeHidden();
   await expect(page.locator("#markdown-export .export-short")).toBeVisible();
   await expect(page.locator("#markdown-export .export-full")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   const rowTop = async (selector) => (await page.locator(selector).boundingBox()).y;
-  const [menuTop, exportTop, themeTop] = await Promise.all([
+  const [menuTop, exportTop, chmTop, themeTop] = await Promise.all([
     rowTop("#menu-button"),
     rowTop("#markdown-export"),
+    rowTop("#chm-download"),
     rowTop("#theme-button"),
   ]);
   expect(Math.abs(menuTop - exportTop)).toBeLessThan(8);
-  expect(Math.abs(exportTop - themeTop)).toBeLessThan(8);
+  expect(Math.abs(exportTop - chmTop)).toBeLessThan(8);
+  expect(Math.abs(chmTop - themeTop)).toBeLessThan(8);
 });

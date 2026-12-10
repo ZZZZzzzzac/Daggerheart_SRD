@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { renderPair } from '../static/js/render-core.mjs';
-import { compareEquipment } from '../static/js/equipment-core.mjs';
+import { compareEquipment, renderStaticEquipmentTables } from '../static/js/equipment-core.mjs';
 
 test('loot roll identity includes source while retaining old core links', () => {
   const source = '## Items {#items}\n\n### Core {#loot-group-core}\n\n| Roll | Name | Effect |\n| --- | --- | --- |\n| 01 | Core item | A |\n\n### Extra {#loot-group-additional}\n\n| Roll | Name | Effect |\n| --- | --- | --- |\n| 01 | New item | B |';
@@ -30,12 +30,27 @@ for (const [kind,count] of [['primary-weapons',230],['secondary-weapons',73],['a
     if (kind !== 'armor') {
       assert.match(result.html.zh, /data-column="type"[^>]*>物理<\/td>/);
       assert.match(result.html.en, /data-column="type"[^>]*>Physical<\/td>/);
-      for (const match of result.html.en.matchAll(/<td data-column="damage"[^>]*>([\s\S]*?)<\/td>/g)) assert.doesNotMatch(match[1],/\b(?:phy|mag)\b/);
+      for (const lang of ['zh','en']) {
+        const damage = [...result.html[lang].matchAll(/<td data-column="damage"[^>]*>([\s\S]*?)<\/td>/g)];
+        assert.equal(damage.length,count);
+        // Check the full expression, including that dual types leave no slash.
+        for (const match of damage) assert.match(match[1],/^\d*d\d+(?:\s*[+-]\s*\d+)?$/i);
+      }
       if (kind === 'primary-weapons') assert.match(result.html.en, /data-column="type"[^>]*>Physical \/ Magic<\/td>/);
     }
     if (kind==='primary-weapons') {
       assert.match(result.html.zh, /data-search="阔剑broadswordbroadsword"/);
       assert.match(result.html.zh, /迅捷 Quick：/);
+      const broadsword = result.html.zh.match(/<tr data-anchor="gear-tier-1-broadsword"[^>]*>([\s\S]*?)<\/tr>/)[1];
+      assert.match(broadsword, /data-column="damage"[^>]*>d8<\/td>/);
+      assert.match(broadsword, /data-column="type"[^>]*>物理<\/td>/);
+      assert.match(result.html.zh, /data-column="type"[^>]*>物理 \/ 魔法<\/td>/);
+      const changedZh = source[0].replace(/(\| 阔剑 Broadsword[^\n]*?\|\s*)d8 物理/, '$1d12+4 物理');
+      assert.notEqual(changedZh,source[0]);
+      const preview = renderPair(changedZh,source[1],{pagePath:path}).html.zh;
+      assert.match(preview, /data-column="damage" data-value="d12\+4"[^>]*>d12\+4<\/td>/);
+      const staticWeapon = '<div class="table-scroll" role="region"><table><thead><tr><th>名称</th><th>伤害</th><th>负荷</th><th>特性</th></tr></thead><tbody><tr><td>剑</td><td>d8 物理</td><td>单手</td><td>—</td></tr></tbody></table></div>';
+      assert.match(renderStaticEquipmentTables(staticWeapon, 'zh'),/data-column="damage">d8 物理<\/td>/);
       const broken = source[1].replace(/\| Broadsword[^\n]*\n/, '');
       assert.throws(() => renderPair(source[0],broken,{pagePath:path}),/中英文装备表条目/);
     }
