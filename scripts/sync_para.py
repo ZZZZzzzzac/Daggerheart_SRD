@@ -93,8 +93,11 @@ def split_units(text: str) -> list[dict]:
         stripped = line.strip()
         if not stripped:
             continue
-        if stripped.startswith("|") or stripped.startswith("--") \
-                or "{{" in stripped or stripped.startswith(":::"):
+        # 表格分隔行（|---|---|）没有正文，跳过；普通表格行要参与配对，
+        # 否则表格里的文字既不进检查，也不会被同步。
+        if stripped.startswith("--") or "{{" in stripped \
+                or stripped.startswith(":::") \
+                or (stripped.startswith("|") and set(stripped) <= set("|-: ")):
             continue
         norm_line = normalize(line)
         if not norm_line or not re.search(r"[\u4e00-\u9fff]", norm_line) \
