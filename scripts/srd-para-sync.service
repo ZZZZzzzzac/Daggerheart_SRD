@@ -11,4 +11,4 @@ UMask=0077
 WorkingDirectory=/srv/srd-production
 Environment=PYTHONIOENCODING=utf-8
 Environment=PARA_SYNC_PYTHON=/srv/srd-production/var/para-sync-venv/bin/python
-ExecStart=/srv/srd-production/scripts/para-sync-check.sh
+ExecStart=/bin/bash /srv/srd-production/scripts/para-sync-check.sh
