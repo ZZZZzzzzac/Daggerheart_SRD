@@ -178,6 +178,20 @@ python scripts/sync_para.py snapshot           # 人工裁决后重建基线
 - 巡查只报告不写正文：冲突人工裁决，写回仍要人跑 `apply`。
 - 本地机器也可以手动跑 `check`，结论与服务器一致；`data/para-sync/` 也仍可人工提交。
 
+### 修改记录（给定时 agent 判断用）
+
+`check` 靠句子配对，它有两类盲区：重复套话不参与配对、两侧表格结构不同时对不上。
+2026-12-11 的「For For the Realm!」就藏在重复套话里，靠 `check` 看不到。所以另有一套
+**修改记录**，不靠配对，直接看两边「谁改了什么」：
+
+- `python scripts/sync_changes.py [--days N]` 把 ParaTranz `/history`（词条修订，含 from/to、
+  操作者、时间）与站点 git 对 `src/pages` 的提交合成 `data/para-sync/changes.md`（另写 `.json`），
+  默认最近 7 天，正文只保留逐行差异。
+- 定时任务每小时刷新一次，内容真有变化才提交；它只收集不判断，不写正文。
+- 判断与同步仍由人工或定时 agent 做：读 `changes.md` 定方向 → `apply` / 编辑页面 → `snapshot`。
+- 限制：ParaTranz 接口没有按时间过滤，脚本从最新一页往回翻到窗口起点；单次最多 120 条，
+  超出按时间截断并在文件里注明。
+
 `check` 幂等。token 依次取环境变量 `PARATRANZ_TOKEN`、本仓库 `.env`、同级 `DaggerHeart_CN/.env`。
 
 ## 授权
