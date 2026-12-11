@@ -1,7 +1,7 @@
-# ParaTranz ↔ SRD 修改记录 2026-12-11T02:44:51Z
+# ParaTranz ↔ SRD 修改记录 2026-12-11T02:46:14Z
 
 - 时间窗口：最近 7 天
-- 记录数：4 条（ParaTranz 2 / 站点 2）
+- 记录数：5 条（ParaTranz 2 / 站点 3）
 
 <!-- 给定时巡查的 agent：读这个文件判断两侧该不该同步。
 
@@ -13,6 +13,15 @@
 4. 这个文件由脚本生成，不要手改；要补信息请改脚本或写进 judgement 日志。
 5. 没有新记录说明这段时间两侧都没人动，不要凭它推断站点状态。
 -->
+
+### 2026-12-11 10:45:38 UTC · 站点 · 0d46483f9
+- 操作者：ZinGer_KyoN；feat: 汇总两侧修改记录到 changes.md；修站点 For For the Realm! 重复词
+- 文件：src/pages/adversaries-and-environments/adversary-data/zh.md
+
+```diff
+-- *为了王国！For For the Realm! - 动作：* 标记 1 压力点，聚焦 1d4+1 个盟友。其在以这种方式被聚焦时进行的攻击造成一半伤害。
++- *为了王国！For the Realm! - 动作：* 标记 1 压力点，聚焦 1d4+1 个盟友。其在以这种方式被聚焦时进行的攻击造成一半伤害。
+```
 
 ### 2026-12-11 10:24:45 UTC · 站点 · f330a3839
 - 操作者：ZinGer_KyoN；fix: 表格按行首+列名逐格比对，同步装备表 2 处修订

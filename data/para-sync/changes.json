@@ -1,7 +1,18 @@
 {
- "generatedAt": "2026-12-11T02:44:51Z",
+ "generatedAt": "2026-12-11T02:46:14Z",
  "windowDays": 7,
  "records": [
+  {
+   "side": "site",
+   "time": "2026-12-11T10:45:38+08:00",
+   "key": "0d46483f9",
+   "operator": "ZinGer_KyoN",
+   "operation": "feat: 汇总两侧修改记录到 changes.md；修站点 For For the Realm! 重复词",
+   "files": [
+    "src/pages/adversaries-and-environments/adversary-data/zh.md"
+   ],
+   "diff": "-- *为了王国！For For the Realm! - 动作：* 标记 1 压力点，聚焦 1d4+1 个盟友。其在以这种方式被聚焦时进行的攻击造成一半伤害。\n+- *为了王国！For the Realm! - 动作：* 标记 1 压力点，聚焦 1d4+1 个盟友。其在以这种方式被聚焦时进行的攻击造成一半伤害。"
+  },
   {
    "side": "site",
    "time": "2026-12-11T10:24:45+08:00",
