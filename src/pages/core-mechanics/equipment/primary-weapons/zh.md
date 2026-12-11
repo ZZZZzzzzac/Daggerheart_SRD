@@ -172,7 +172,7 @@
 | 高级弩 Advanced Crossbow | 灵巧 | 远距离 | d6+7 物理 | 单手 | — |
 | 高级长弓 Advanced Longbow | 敏捷 | 极远 | d8+9 物理 | 双手 | 笨重 Cumbersome：灵巧 −1。 |
 | 闪光蜓之刃 Flickerfly Blade | 敏捷 | 近战 | d8+5 物理 | 单手 | 锐翼 Sharpwing：你的伤害掷骰获得数值等同于你的敏捷的加值。 |
-| 闪击之锤 Blitz Hammer | 力量 | 近战 | d10+7 物理 | 双手 | 加速 Accelerator：每场景一次，标记 1 压力点移动至远距离范围处后发动攻击；此次攻击获得+1加值，加在你的熟练值上。 |
+| 闪击之锤 Blitz Hammer | 力量 | 近战 | d10+7 物理 | 双手 | 加速 Accelerator：每场景一次，标记 1 压力点移动至远距离范围处后发动攻击；此次攻击的熟练值获得+1加值。 |
 | 勇气之剑 Bravesword | 力量 | 近战 | d12+7 物理 | 双手 | 勇敢 Brave：−1闪避值；严重伤害阈值+3。 |
 | 愤怒之锤 Hammer of Wrath | 力量 | 近战 | d10+7 物理 | 双手 | 毁灭 Devastating：进行攻击掷骰前，你可以标记 1 压力点，用 d20 作为伤害骰。 |
 | 拉布里斯斧 Labrys Axe | 力量 | 近战 | d10+7 物理 | 双手 | 保护 Protective：护甲值 +1。 |

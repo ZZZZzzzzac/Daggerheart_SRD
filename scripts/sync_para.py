@@ -58,6 +58,8 @@ MIN_LEN = 8
 RATIO = 0.90          # 句子相似度门槛，低于此值只报告不自动同步
 AMBIGUOUS = 0.03      # 最优与次优差距小于此值视为歧义，不自动同步
 BLEND_LIMIT = 24          # 一句里允许自动替换的最大字符数，超过就判冲突
+# 同一个列在两侧叫法不同（ParaTranz 用「范围/描述」，站点用「距离/效果」）
+CELL_COLUMN_ALIAS = {"范围": "距离", "描述": "效果"}
 LOG_KEEP = 30
 
 ANCHOR = re.compile(r"\{#[^}]*\}")
@@ -93,11 +95,9 @@ def split_units(text: str) -> list[dict]:
         stripped = line.strip()
         if not stripped:
             continue
-        # 表格分隔行（|---|---|）没有正文，跳过；普通表格行要参与配对，
-        # 否则表格里的文字既不进检查，也不会被同步。
-        if stripped.startswith("--") or "{{" in stripped \
-                or stripped.startswith(":::") \
-                or (stripped.startswith("|") and set(stripped) <= set("|-: ")):
+        # 表格行交给 align_cells 按「行首+列名」逐格配对，这里只处理正文。
+        if stripped.startswith("|") or stripped.startswith("--") \
+                or "{{" in stripped or stripped.startswith(":::"):
             continue
         norm_line = normalize(line)
         if not norm_line or not re.search(r"[\u4e00-\u9fff]", norm_line) \
@@ -111,6 +111,44 @@ def split_units(text: str) -> list[dict]:
                 out.append({"raw": seg, "norm": norm_seg, "line": lineno,
                             "start": start, "end": m.end()})
             start = m.end()
+    return out
+
+
+def split_cells(text: str) -> list[dict]:
+    """把 Markdown 表格的单元格切出来，用「行首 + 列名」做配对键。
+
+    返回 [{raw, norm, line, start, end, pair}]：pair 为 (行首归一化, 列名归一化)。
+    表格两侧的列集合可能不同（站点表去掉了类型/位阶），所以不靠表头整体，只靠行首与列名。
+    """
+    out: list[dict] = []
+    header: list[str] | None = None
+    for lineno, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if not stripped:
+            header = None
+            continue
+        if not stripped.startswith("|"):
+            header = None
+            continue
+        if set(stripped) <= set("|-: "):
+            continue
+        bars = [m.start() for m in re.finditer(r"\|", line)]
+        cells = []
+        for open_bar, close_bar in zip(bars, bars[1:]):
+            cells.append((open_bar + 1, close_bar, line[open_bar + 1:close_bar]))
+        if header is None:
+            header = [normalize(c[2]) for c in cells]
+            continue
+        if len(cells) != len(header):
+            header = None
+            continue
+        row_key = normalize(cells[0][2])
+        for col_name, (start, end, raw) in zip(header, cells):
+            norm = normalize(raw)
+            if not norm or norm == "—" or not re.search(r"[\u4e00-\u9fff]", norm):
+                continue
+            out.append({"raw": raw, "norm": norm, "line": lineno, "start": start, "end": end,
+                        "pair": (row_key, CELL_COLUMN_ALIAS.get(col_name, col_name))})
     return out
 
 
@@ -299,7 +337,48 @@ def align(para: dict[str, dict], pages: dict[str, str]) -> dict:
 
     dup_site = sum(1 for n, c in site_count.items() if c > 1)
     return {"identical": identical, "rewritten": rewritten,
-            "paraOnly": para_only, "siteOnly": site_only, "dupSite": dup_site}
+            "paraOnly": para_only, "siteOnly": site_only, "dupSite": dup_site,
+            "cells": align_cells(para, pages)}
+
+
+def align_cells(para: dict[str, dict], pages: dict[str, str]) -> dict:
+    """表格单元格对齐：按「行首 + 列名」把两侧同一格配成一对。
+
+    不靠相似度：同一物品的同一列就是同一句话，改写成什么样都要对得上。
+    同一键在任一侧出现多次时跳过（无法判定归属）。
+    同一列名在任一侧出现多种文本（同一行首命中不同表格）时跳过，避免误配。
+    同一文本在多个词条/页面重复出现属于正常（物品同时出现在总表与单独词条），
+    因此按「文本唯一」而不是「出现次数唯一」判定。
+    """
+    para_index: dict[tuple, dict] = {}
+    for key, row in para.items():
+        for unit in split_cells(row["text"]):
+            entry = para_index.setdefault(unit["pair"], {"norms": set(), "unit": {**unit, "key": key}})
+            entry["norms"].add(unit["norm"])
+    site_index: dict[tuple, list[dict]] = {}
+    for page, text in pages.items():
+        for unit in split_cells(text):
+            site_index.setdefault(unit["pair"], []).append({**unit, "page": page})
+
+    identical, rewritten = [], []
+    for pair, s_units in site_index.items():
+        p_entry = para_index.get(pair)
+        if not p_entry or len(p_entry["norms"]) != 1:
+            continue
+        site_norms = {u["norm"] for u in s_units}
+        if len(site_norms) != 1:
+            continue
+        p_unit = p_entry["unit"]
+        for s_unit in s_units:
+            item = {"key": p_unit["key"], "page": s_unit["page"],
+                    "para": p_unit, "site": s_unit}
+            if p_unit["norm"] == s_unit["norm"]:
+                identical.append(item)
+                break                      # 一致时每对只记一次，计数按格子算
+            item["ratio"] = round(difflib.SequenceMatcher(None, p_unit["norm"], s_unit["norm"]).ratio(), 3)
+            item["cell"] = True
+            rewritten.append(item)         # 不一致时每一处都要写回
+    return {"identical": identical, "rewritten": rewritten}
 
 
 # ---------------------------------------------------------------- 基线
@@ -322,13 +401,18 @@ def advance_baseline(para: dict[str, dict], pages: dict[str, str],
     para_norms: dict[str, set[str]] = {}
     for u in result["identical"]:
         para_norms.setdefault(u["key"], set()).add(sig(u["norm"]))
+    # 表格单元格与句子共用基线索引：哈希取自文本本身，同文本即同槽位。
+    cells = result.get("cells", {})
+    for item in cells.get("identical", []):
+        para_norms.setdefault(item["key"], set()).add(sig(item["para"]["norm"]))
     # identical 只用 norm 判定，页归属要重新扫一遍句子
     site_sets: dict[str, set[str]] = {}
     for page, text in pages.items():
         site_sets[page] = set(base["site"].get(page, []))
     site_index = {sig(u["norm"]) for u in result["identical"]}
+    site_index |= {sig(item["site"]["norm"]) for item in cells.get("identical", [])}
     for page, text in pages.items():
-        for u in split_units(text):
+        for u in split_units(text) + split_cells(text):
             h = sig(u["norm"])
             if h in site_index:
                 site_sets.setdefault(page, set()).add(h)
@@ -356,7 +440,7 @@ def decide(item: dict, base: dict) -> str:
 
 def classify(result: dict, base: dict) -> dict:
     to_site, to_para, conflicts = [], [], []
-    for item in result["rewritten"]:
+    for item in result["rewritten"] + result.get("cells", {}).get("rewritten", []):
         verdict = decide(item, base)
         if verdict == "to-site":
             to_site.append(item)
@@ -587,7 +671,9 @@ def build_payload(para, pages, results, split) -> dict:
         "generatedAt": now(),
         "counts": {
             "一致句子": len(results["identical"]),
-            "改写句": len(results["rewritten"]),
+            "改写句": len([x for x in results["rewritten"] if not x.get("cell")]),
+            "表格单元格(一致)": len(results.get("cells", {}).get("identical", [])),
+            "表格单元格差异": len(results.get("cells", {}).get("rewritten", [])),
             "仅 ParaTranz 有": len(results["paraOnly"]),
             "仅站点有": len(results["siteOnly"]),
             "重复套话(不自动配对)": results.get("dupSite", 0),
@@ -698,8 +784,9 @@ def main() -> int:
     args = ap.parse_args()
     try:
         return args.func(args)
-    except requests.HTTPError as exc:
-        print(f"错误：接口返回 {exc}", file=sys.stderr)
+    except requests.RequestException as exc:
+        # 连接中断/代理断开也算接口失败，让调用方按退出码 2 重试，不要当成「有差异」
+        print(f"错误：接口请求失败 {exc}", file=sys.stderr)
         return 2
 
 
