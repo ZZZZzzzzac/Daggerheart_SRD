@@ -366,7 +366,30 @@
     }
   }
 
+  function bindDownloadMenu() {
+    const menu = document.getElementById("download-menu");
+    if (!menu) return;
+
+    function closeMenu() {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    }
+
+    menu.addEventListener("click", (event) => {
+      if (event.target.closest("a[download]")) closeMenu();
+    });
+    menu.addEventListener("keydown", (event) => {
+      if (menu.open && event.key === "Escape") closeMenu();
+    });
+    function closeOutside(event) {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    }
+    document.addEventListener("click", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+  }
+
   function bindEvents() {
+    bindDownloadMenu();
     window.addEventListener("hashchange", () => resolveHash()?.scrollIntoView());
     document.getElementById("language-button")?.addEventListener("click", () => setLanguage(state.language === "zh" ? "en" : "zh"));
     document.getElementById("theme-button")?.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "light" : "dark"));

@@ -542,7 +542,72 @@ def generate_markdown_export(
     return target
 
 
-def generate_site(project_dir: Path) -> tuple[Path, Path]:
+def sparse_pdf_pages(document) -> list[int]:
+    """Flag short pages for manual review, excluding the 15 mm print margins and footer."""
+    margin = 15 * 72 / 25.4
+    sparse = []
+    for page in document:
+        body = page.rect
+        body.y0 += margin
+        body.y1 -= margin
+        blocks = page.get_text("blocks", clip=body)
+        if not blocks or max(b[3] for b in blocks) - min(b[1] for b in blocks) <= body.height * .4:
+            sparse.append(page.number + 1)
+    return sparse
+
+
+def generate_pdf_export(project_dir: Path, version: str, site_url: str, prepared_pages: list[dict]) -> None:
+    try:
+        import pymupdf
+    except ImportError as exc:
+        raise BuildError("请先运行 python -m pip install 'PyMuPDF>=1.24' 再生成 PDF") from exc
+
+    target = project_dir / "static" / "downloads" / "daggerheart-srd-zh-cn.pdf"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    chapters = [
+        {
+            "path": item["page"]["path"],
+            "title": item["page"]["title"]["zh"],
+            "group": (item["page"].get("group") or {}).get("zh"),
+            "html": item["rendered"]["html"]["zh"],
+        }
+        for item in prepared_pages
+    ]
+    source = {"chapters": chapters, "version": version, "site": site_url, "license": EXPORT_LICENSE}
+    try:
+        result = subprocess.run(
+            ["node", str(SCRIPT_DIR / "export_pdf.mjs")],
+            input=json.dumps(source, ensure_ascii=False).encode("utf-8"),
+            stdout=subprocess.PIPE, check=True, timeout=180,
+        )
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        raise BuildError(f"中文 PDF 导出失败: {exc}") from exc
+
+    # Chromium knows the actual page breaks only after printing. Use its internal
+    # destinations for the printed page numbers without reflowing the document.
+    temporary = target.with_suffix(f".{os.getpid()}.tmp")
+    try:
+        with pymupdf.open(stream=result.stdout, filetype="pdf") as document:
+            cover = document[0]
+            links = cover.get_links()
+            if len(links) != len(chapters) or any(link.get("page", -1) < 1 for link in links):
+                raise BuildError("PDF 首页的章节目录不完整，请检查字体与分页")
+            for link in links:
+                box = link["from"]
+                number = str(link["page"] + 1)
+                x = box.x1 - pymupdf.get_text_length(number, fontsize=10)
+                cover.insert_text((x, box.y0 + 14), number, fontsize=10, color=(.09, .32, .34))
+            sparse = sparse_pdf_pages(document)
+            if sparse:
+                print(f"以下页面正文区留白达到 60%，请检查分页：{sparse}", file=sys.stderr)
+            document.save(temporary, garbage=1, deflate=True, use_objstms=1)
+            print(f"生成中文 PDF，共 {len(document)} 页")
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def generate_site(project_dir: Path, *, pdf: bool = False) -> tuple[Path, Path]:
     manifest_path = project_dir / "data" / "srd.yaml"
     pages_dir = project_dir / "src" / "pages"
     content_dir = project_dir / "content"
@@ -680,8 +745,10 @@ def generate_site(project_dir: Path) -> tuple[Path, Path]:
         json.dumps({"version": site_index["version"], "records": search_records}, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
     )
-    # 整站 Markdown 打包放在静态资源里，由阅读端“导出 MD”按钮直接下载。
+    # 整站 Markdown 打包放在静态资源里，供阅读端下载菜单使用。
     generate_markdown_export(generated_dir, version, site_url, prepared_pages)
+    if pdf:
+        generate_pdf_export(project_dir, version, site_url, prepared_pages)
     return content_dir, generated_dir
 
 
@@ -734,6 +801,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--project-dir", type=Path, default=DEFAULT_PROJECT_DIR)
     parser.add_argument("--skip-hugo", action="store_true")
+    parser.add_argument("--pdf", action="store_true", help="用 Chrome 重新生成中文 PDF 离线版")
     return parser.parse_args(argv)
 
 
@@ -743,7 +811,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         manifest = yaml.safe_load((project_dir / "data" / "srd.yaml").read_text(encoding="utf-8"))
         print(f"生成 {len(flatten_pages(manifest))} 个双语页面、整站目录与搜索资料...")
-        generate_site(project_dir)
+        generate_site(project_dir, pdf=args.pdf)
         if not args.skip_hugo:
             print("运行 Hugo...")
             run_hugo(project_dir, project_dir / "public")

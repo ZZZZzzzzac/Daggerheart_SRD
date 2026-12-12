@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 
@@ -93,16 +94,20 @@ test("equipment table keeps short leading-column values on one line", async ({ p
 });
 
 
-test("markdown export button downloads the whole-site archive", async ({ page }) => {
-  await page.goto("/SRD/introduction/");
-
-  const link = page.locator("#markdown-export");
+async function downloadFormat(page, selector, filename) {
+  const menu = page.locator("#download-menu");
+  await menu.locator("summary").click();
+  const link = menu.locator(selector);
   await expect(link).toBeVisible();
-  await expect(link).toHaveAttribute("download", "daggerheart-srd-md.zip");
+  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  expect(download.suggestedFilename()).toBe(filename);
+  await expect(link).toBeHidden();
+  return readFile(await download.path());
+}
 
-  const response = await page.request.get(await link.getAttribute("href"));
-  expect(response.status()).toBe(200);
-  const body = await response.body();
+test("download menu offers the whole-site Markdown archive", async ({ page }) => {
+  await page.goto("/SRD/introduction/");
+  const body = await downloadFormat(page, "#markdown-export", "daggerheart-srd-md.zip");
   expect(body.subarray(0, 2).toString()).toBe("PK");
   expect(body.length).toBeGreaterThan(100_000);
   // zip 中央目录里的文件名不压缩，能直接验证中英文章节都在包内。
@@ -119,37 +124,51 @@ test("markdown export button downloads the whole-site archive", async ({ page })
 });
 
 
-test("Chinese CHM downloads from the button beside Markdown", async ({ page }) => {
+test("download menu offers the Chinese CHM", async ({ page }) => {
   await page.goto("/SRD/introduction/");
-  const link = page.locator("#markdown-export + #chm-download");
-  await expect(link).toBeVisible();
-  await expect(link).toHaveAttribute("download", "daggerheart-srd-zh-cn.chm");
-  const response = await page.request.get(await link.getAttribute("href"));
-  expect(response.status()).toBe(200);
-  const body = await response.body();
+  const body = await downloadFormat(page, "#chm-download", "daggerheart-srd-zh-cn.chm");
   expect(body.subarray(0, 4).toString()).toBe("ITSF");
   expect(body.length).toBeGreaterThan(100_000);
 });
 
-test("download buttons keep the mobile header on one row", async ({ page }) => {
+test("PDF export downloads the Chinese reference book", async ({ page }) => {
+  await page.goto("/SRD/core-resources/classes/");
+  const bytes = await downloadFormat(page, "#pdf-export", "daggerheart-srd-zh-cn.pdf");
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(bytes.subarray(-16).toString().trim()).toMatch(/%%EOF$/);
+});
+
+test("download menu supports keyboard and outside dismissal", async ({ page }) => {
+  await page.goto("/SRD/introduction/");
+  const toggle = page.locator("#download-menu summary");
+  const options = page.locator(".download-options");
+  await expect(options).toBeHidden();
+  await toggle.press("Enter");
+  await expect(options.locator("a")).toHaveText(["MD 双语 ZIP", "CHM 中文", "PDF 中文 A4"], { useInnerText: true });
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#markdown-export")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(options).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await page.locator(".article-header h1").click();
+  await expect(options).toBeHidden();
+});
+
+test("mobile download menu fits the viewport in both languages", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/SRD/introduction/");
-
-  await expect(page.locator("#markdown-export")).toBeVisible();
-  await expect(page.locator("#chm-download .export-short")).toBeVisible();
-  await expect(page.locator("#chm-download .export-full")).toBeHidden();
-  await expect(page.locator("#markdown-export .export-short")).toBeVisible();
-  await expect(page.locator("#markdown-export .export-full")).toBeHidden();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-
-  const rowTop = async (selector) => (await page.locator(selector).boundingBox()).y;
-  const [menuTop, exportTop, chmTop, themeTop] = await Promise.all([
-    rowTop("#menu-button"),
-    rowTop("#markdown-export"),
-    rowTop("#chm-download"),
-    rowTop("#theme-button"),
-  ]);
-  expect(Math.abs(menuTop - exportTop)).toBeLessThan(8);
-  expect(Math.abs(exportTop - chmTop)).toBeLessThan(8);
-  expect(Math.abs(chmTop - themeTop)).toBeLessThan(8);
+  const toggle = page.locator("#download-menu summary");
+  for (const label of ["下载", "Download"]) {
+    await expect(toggle).toHaveText(label, { useInnerText: true });
+    await toggle.click();
+    await expect(page.locator(".download-options")).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const tops = await page.locator("#menu-button, #download-menu, #theme-button").evaluateAll(
+      elements => elements.map(item => item.getBoundingClientRect().top),
+    );
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(8);
+    await page.locator("#language-button").click();
+    await expect(page.locator(".download-options")).toBeHidden();
+  }
 });

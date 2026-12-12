@@ -222,14 +222,19 @@ def test_reader_template_links_the_export_archive():
     href = '{{ "generated/export/' + build_srd.EXPORT_ZIP_NAME + '" | relURL }}'
     assert f'href="{href}"' in template
     assert f'download="{build_srd.EXPORT_ZIP_NAME}"' in template
-    assert ".export-button" in css
+    assert ".download-options" in css
 
 
-def test_chm_download_is_beside_markdown_and_has_a_local_artifact():
+def test_download_menu_lists_markdown_chm_and_pdf_in_order():
     template = (PROJECT_DIR / "layouts" / "_default" / "baseof.html").read_text(encoding="utf-8")
-    toolbar = template.partition('<div class="header-actions">')[2].partition("</div>")[0]
-    assert toolbar.index('id="markdown-export"') < toolbar.index('id="chm-download"') < toolbar.index('id="language-button"')
-    assert 'href="{{ "downloads/daggerheart-srd-zh-cn.chm" | relURL }}"' in toolbar
-    assert 'download="daggerheart-srd-zh-cn.chm"' in toolbar
+    menu = template.partition('id="download-menu"')[2].partition("</details>")[0]
+    assert menu.index('id="markdown-export"') < menu.index('id="chm-download"') < menu.index('id="pdf-export"')
+    assert 'href="{{ "downloads/daggerheart-srd-zh-cn.chm" | relURL }}"' in menu
+    assert 'download="daggerheart-srd-zh-cn.chm"' in menu
+    assert 'href="{{ "downloads/daggerheart-srd-zh-cn.pdf" | relURL }}"' in menu
+    assert 'download="daggerheart-srd-zh-cn.pdf"' in menu
+
+
+def test_chm_download_has_a_local_artifact():
     data = (PROJECT_DIR / "static" / "downloads" / "daggerheart-srd-zh-cn.chm").read_bytes()
     assert len(data) > 100_000 and data[:4] == b"ITSF"

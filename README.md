@@ -96,7 +96,7 @@ GitHub 是唯一事实源：本机与服务器都以 `origin/master` 为基准�
 
 ## Markdown 导出
 
-阅读页顶栏的「导出 MD」按钮直接下载 `daggerheart-srd-md.zip`，内容为整站的纯 Markdown 文本：
+在阅读页顶栏选择「下载 → MD」即可下载 `daggerheart-srd-md.zip`，内容为整站的纯 Markdown 文本：
 
 ```
 Daggerheart-SRD-MD/
@@ -109,9 +109,22 @@ Daggerheart-SRD-MD/
 
 导出包在构建时由 `scripts/build_srd.py` 写入 `static/generated/export/`（已 gitignore，随每次构建刷新），线上地址为 `/SRD/generated/export/daggerheart-srd-md.zip`，无需改动 nginx。内容取自 `src/pages/` 的源 Markdown：站点专用的锚点标记、术语链接和敌人数据注释会被移除，站内链接改写为线上地址，页面标题作为一级标题，章内小节保留源稿的从属关系并连续映射为二级及以下，表格与强调保持原样。相同内容重复构建得到字节一致的压缩包。
 
+## 中文 PDF 导出
+
+在阅读页顶栏选择「下载 → PDF」即可下载整站中文 A4 版，首页目录带页码和跳转链接。每个职业的正文和两个子职业尽量放在一页内，武术架势、野兽形态和游侠伙伴另排。敌人、环境、领域卡以及种族、社群和转变条目优先整块换页。长表格按行分页并重复表头。
+
+普通构建和在线校订沿用 `static/downloads/daggerheart-srd-zh-cn.pdf` 快照。更新快照时，在完成构建依赖安装的本机准备 Chrome 和中文字体（微软雅黑或 Noto Sans CJK SC），运行以下命令。
+
+```bash
+python -m pip install "PyMuPDF>=1.24"
+python scripts/build_srd.py --pdf
+```
+
+生成器使用与站点相同的章节清单和正文渲染器。使用 Playwright 自带浏览器时，先运行 `npx playwright install chromium` 并设置环境变量 `PLAYWRIGHT_CHANNEL=chromium`。构建时会列出超长条目，以及正文首尾之间的高度不足可用版心 40% 的页码。发布前按提示检查分页，在 `scripts/pdf.css` 中按章节路径和小节锚点调整，将更新后的 PDF 随代码一起提交。
+
 ## 中文 CHM 离线下载
 
-阅读页顶栏「下载 CHM」紧挨「导出 MD」，下载已经验收的中文离线快照。下载地址为 `/SRD/downloads/daggerheart-srd-zh-cn.chm`，Hugo 从 `static/downloads/` 发布文件，不需要修改 Nginx。在线校订会刷新 Markdown 压缩包，但不会重新编译 CHM；更新离线版时需另行检查 Windows 阅读器中的目录、版式和跳转，再通过代码发布替换该文件。
+在阅读页顶栏选择「下载 → CHM」即可下载已经验收的中文离线快照。下载地址为 `/SRD/downloads/daggerheart-srd-zh-cn.chm`，Hugo 从 `static/downloads/` 发布文件，不需要修改 Nginx。在线校订会刷新 Markdown 压缩包，但不会重新编译 CHM；更新离线版时需另行检查 Windows 阅读器中的目录、版式和跳转，再通过代码发布替换该文件。
 
 ## 在线编辑器
 

@@ -1,0 +1,160 @@
+@page {
+  size: A4;
+  margin: 15mm 14mm;
+  @bottom-left {
+    content: "DAGGERHEART    /    系统参考文档";
+    font: 8pt Arial, "Microsoft YaHei", sans-serif;
+    color: #637575;
+  }
+  @bottom-right {
+    content: counter(page);
+    font: bold 10pt Arial;
+    color: #184e50;
+  }
+}
+body {
+  width: 182mm;
+  margin: 0;
+  color: #202c30;
+  font: 10.5pt/1.55 Arial, "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  overflow-wrap: anywhere;
+  print-color-adjust: exact;
+}
+h1, h2, h3, h4, h5, h6, summary {
+  break-after: avoid;
+  break-inside: avoid;
+  color: #175457;
+  margin: .9em 0 .3em;
+  line-height: 1.3;
+}
+h1 { font-size: 1.75em; }
+h2 { font-size: 1.45em; }
+h3 { font-size: 1.24em; }
+h4, h5, h6, summary { font-size: 1.06em; color: #86451f; }
+p, ul, ol { margin: .42em 0; }
+p, li { orphans: 2; widows: 2; }
+ul, ol { padding-left: 1.45em; }
+li { margin: .2em 0; }
+a, strong, b { color: #143f43; }
+em { font-style: normal; color: #784322; }
+blockquote { margin: .6em 0; border-left: 2pt solid #ad7842; padding-left: 1em; }
+pre { white-space: pre-wrap; }
+img { display: none; }
+.chapter, .class-sheet { break-before: page; }
+.chapter-title, .class-sheet h1 {
+  margin: 0 0 .55em;
+  border-bottom: 1.5pt solid #b57b45;
+  padding-bottom: .25em;
+  font-size: 2em;
+}
+.cover { border-top: 6pt solid #175457; padding-top: 8mm; }
+.edition { color: #86451f; letter-spacing: 2pt; }
+.cover h1 { margin: .17em 0; font-size: 36pt; letter-spacing: 4pt; }
+.cover h2 { margin: 0; font-size: 14pt; }
+.toc { columns: 2; column-gap: 12mm; margin: 9mm 0; }
+.toc a, .toc b { display: block; line-height: 1.95; text-decoration: none; }
+.toc b:last-of-type { break-before: column; }
+.toc a { padding-left: 1em; border-bottom: .5pt solid #d3dedb; }
+.toc b, .toc .standalone { padding-left: 0; font-weight: bold; color: #86451f; break-after: avoid; }
+.source { border-top: 1pt solid #ad7842; padding-top: 4mm; }
+.cover small { color: #52656a; }
+.entry, .stat-card, .class-sheet, .subclass, .prompt, tr, blockquote, li { break-inside: avoid; }
+.entry { display: flow-root; }
+.class-sheet, .stat-card { font-size: 10pt; line-height: 1.43; display: flow-root; }
+.class-sheet p, .stat-card p { margin: .28em 0; }
+.class-sheet h4 { margin: .55em 0 .18em; }
+.class-sheet > ul { display: flex; flex-wrap: wrap; gap: 0 2em; }
+.class-sheet li { margin: .1em 0; }
+.class-stats, .stat-meta, .environment-brief {
+  padding: .35em .65em;
+  background: #ecf2ef;
+  color: #143f43;
+}
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5em; margin-top: .8em; }
+.pair section { border-top: 1pt solid #ad7842; padding-top: .5em; }
+.pair :is(h3,h4):first-child { margin: 0 0 .25em; }
+.pair h3 { font-size: 1.13em; }
+.prompt { font-size: .95em; }
+.long { break-inside: auto; }
+.long .pair { display: block; }
+.stat-card {
+  border: .7pt solid #96b3ae;
+  border-top: 2pt solid #175457;
+  margin-bottom: 4mm;
+  padding: .7em 1em;
+}
+.stat-heading, .stat-meta, .environment-brief { break-inside: avoid; break-after: avoid; }
+.stat-heading :is(h3,h4), .stat-role, .stat-role h5 { display: inline; margin: 0; }
+.stat-heading :is(h3,h4) { font-size: 1.25em; color: #175457; }
+.stat-role { margin-left: 1.2em; }
+.stat-meta, .environment-brief { margin-top: .35em; }
+.stat-meta p, .environment-brief p { margin: 0; }
+.stat-values, .stat-resources, .stat-brief, .stat-attack { display: inline; }
+.stat-meta span, .stat-meta .stat-attack { margin-right: 1.1em; }
+.stat-features h4 { margin: .45em 0 .2em; }
+.stat-features ul { margin: 0; }
+.stat-features li:last-child { margin-bottom: 0; }
+.stat-features em:first-child { font-weight: bold; }
+.environment-question { font-size: .95em; }
+.domain-stats { display: flex; gap: 1.4em; margin: .25em 0; }
+.domain-stats div { display: flex; align-items: baseline; gap: .4em; }
+.domain-stats small { order: -1; color: #86451f; }
+.domain-original { margin-left: .5em; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; line-height: 1.4; }
+thead { display: table-header-group; }
+th, td { text-align: left; padding: .4em; border: .5pt solid #bccdc8; }
+th { color: white; background: #175457; white-space: nowrap; }
+th strong { color: inherit; }
+tbody tr:nth-child(even) { background: #f2f6f4; }
+.equipment-table td:not([data-column="name"], [data-column="feature"]) { white-space: nowrap; }
+.equipment-table th[data-column="name"] { width: 22%; }
+
+/* Anchor layout decisions to sections so they survive earlier page edits. */
+.whole-table { break-inside: avoid; }
+p:has(+ .whole-table) { break-after: avoid; }
+[data-path="introduction"] :is(p, ul) { margin-block: .3em; }
+:is([data-path="introduction"], [data-path$="/environment-mechanics"]) {
+  font-size: 10pt;
+  line-height: 1.45;
+}
+:is([data-path="introduction"], [data-path$="/environment-mechanics"]) :is(h2, h4) {
+  margin-top: .5em;
+  font-size: 1.24em;
+}
+[data-path$="/adversary-mechanics"] h2 { margin-top: .65em; }
+[data-path$="/adversary-mechanics"] p { margin-block: .35em; }
+
+/* Balance long references at natural section boundaries. */
+.entry:has(> #section-martialartist-stance-features),
+.entry:has(> #section-epic-aquatic-beast),
+.entry:has(> #section-wayfinder-working-with-your-companion),
+.entry:has(> #simiah),
+.entry:has(> #section-warborne),
+#section-everyday-hero-starting-equipment,
+#section-primary-magic-weapons,
+#section-advanced-feasting,
+#section-iconic-weapons-other-tools { break-before: page; }
+
+.stat-card[data-card-id="demon-lord-berzug"] { line-height: 1.6; }
+.ingredient-tables {
+  display: grid;
+  grid-template: auto auto / 1fr 1fr;
+  grid-auto-flow: column;
+  column-gap: 5mm;
+  break-inside: avoid;
+}
+
+:is([data-path$="/armor"], [data-path$="/items"], [data-path$="/supplemental-campaign-mechanics"]) :is(th, td) {
+  padding-block: .28em;
+}
+[data-path$="/supplemental-campaign-mechanics"] .equipment-table th[data-column="name"] {
+  width: 27%;
+}
+[data-path$="/supplemental-campaign-mechanics"] :is(h3,h4) { margin-top: .55em; }
+
+/* Short chapters can share a page with their neighbors. */
+:is([data-path$="/supplemental-campaign-mechanics"], [data-path$="/tech-based-campaigns"],
+    [data-path$="/less-lethal-campaigns"], [data-path$="/habitat-based-features"], [data-path="appendix"]) {
+  break-before: auto;
+  padding-top: 6mm;
+}
