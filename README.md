@@ -1,5 +1,7 @@
 # 匕首之心 HTML SRD
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 [Daggerheart](https://www.daggerheart.com/) 系统参考文档的 HTML 静态站，中英双语。
 
 在线地址：https://daggerheart.cn/SRD/
